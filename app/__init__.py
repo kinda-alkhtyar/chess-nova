@@ -5,6 +5,7 @@ from flask import Flask, g, session, render_template, request, jsonify, redirect
 from flask_login import current_user
 from dotenv import load_dotenv
 from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
 from app.config import configuration
 from app.extensions import db, migrate, csrf, login_manager, limiter, socketio
 
@@ -30,7 +31,19 @@ def create_app(test_config=None):
         raise ValueError('Production SECRET_KEY must contain at least 32 characters')
     if app.config['APP_ENV'] == 'production' and not app.config['SQLALCHEMY_DATABASE_URI'].startswith('postgresql+psycopg://'):
         raise ValueError('A persistent PostgreSQL DATABASE_URL is required in production')
-    app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=180)
+    if app.config['APP_ENV'] == 'production' and app.config.get('PUBLIC_BASE_URL'):
+        from urllib.parse import urlsplit
+        public_url = urlsplit(app.config['PUBLIC_BASE_URL'])
+        if public_url.scheme != 'https' or not public_url.hostname or public_url.username or public_url.password or public_url.path not in {'', '/'}:
+            raise ValueError('PUBLIC_BASE_URL must be an HTTPS origin')
+        hosts = {public_url.hostname}
+        render_url = app.config.get('RENDER_EXTERNAL_URL')
+        if render_url:
+            hosts.add(urlsplit(render_url).hostname)
+        app.config['TRUSTED_HOSTS'] = list(hosts)
+    app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=14 if app.config['APP_ENV'] == 'production' else 180)
+    if app.config['APP_ENV'] == 'production':
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
@@ -55,6 +68,12 @@ def create_app(test_config=None):
     app.register_blueprint(computer_bp)
     app.register_blueprint(account_api_bp)
     app.after_request(add_security_headers)
+
+    @app.after_request
+    def private_cache(response):
+        if request.path.startswith('/account/') or request.path.startswith('/api/v1/account/'):
+            response.headers['Cache-Control'] = 'private, no-store'
+        return response
 
     @login_manager.unauthorized_handler
     def unauthorized():

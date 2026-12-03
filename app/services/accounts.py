@@ -5,7 +5,7 @@ import smtplib
 import re
 from datetime import timedelta, timezone
 from email.message import EmailMessage
-from flask import current_app, url_for
+from flask import current_app, url_for, request
 from sqlalchemy import or_, and_
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.extensions import db
@@ -51,7 +51,11 @@ def request_reset(email):
     row = PasswordReset(user_id=user.id, token_hash=hashlib.sha256(token.encode()).hexdigest(), expires_at=utc_now() + timedelta(minutes=30))
     db.session.add(row)
     db.session.commit()
-    send_reset_email(user.email, url_for('account.reset', token=token, _external=True))
+    base = current_app.config.get('PUBLIC_BASE_URL')
+    if current_app.config['APP_ENV'] == 'production' and not base:
+        current_app.logger.error('PUBLIC_BASE_URL or RENDER_EXTERNAL_URL is required for password reset')
+        return
+    send_reset_email(user.email, (base.rstrip('/') if base else request.url_root.rstrip('/')) + url_for('account.reset', token=token))
 
 def send_reset_email(address, link):
     host = current_app.config.get('SMTP_HOST')
