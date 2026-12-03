@@ -33,3 +33,11 @@
 - Honoured reduced-motion preferences for hover movement.
 - Added regression coverage and an isolated bilingual, four-theme browser audit.
 - Preserved existing schema, routes, preferences and Phase 01 scope.
+
+## 0.4.0 — Phase 04 Users & Database
+
+- Added secure account creation, sign-in/out, SMTP-based reset, profile, sanitized database avatars, account preferences, privacy and role-guarded reports.
+- Linked saved local and computer games to accounts while retaining guest play; added dashboard history and statistics.
+- Added player search, friend requests, blocking, notifications and read-only account API.
+- Added additive migrations, PostgreSQL production requirement and Render configuration.
+- Added account tests and bilingual Playwright audit.

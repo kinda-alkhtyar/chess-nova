@@ -1,5 +1,7 @@
 """Session-bound computer play, background thinking, hints and analysis."""
 from flask import Blueprint, jsonify, request
+from flask_login import current_user
+from sqlalchemy import or_
 from app.extensions import db, limiter
 from app.models.game import LocalGame
 from app.api.games import token
@@ -23,9 +25,10 @@ def engines():
 
 @bp.get('')
 def list_games():
-    if not token():
+    if not token() and not current_user.is_authenticated:
         return jsonify(games=[])
-    found = db.session.scalars(db.select(LocalGame).where(LocalGame.owner_token == token(), LocalGame.mode == 'computer').order_by(LocalGame.updated_at.desc()).limit(30)).all()
+    owner = or_(LocalGame.owner_user_id == current_user.id, (LocalGame.owner_user_id.is_(None) & (LocalGame.owner_token == token()))) if current_user.is_authenticated else (LocalGame.owner_user_id.is_(None) & (LocalGame.owner_token == token()))
+    found = db.session.scalars(db.select(LocalGame).where(owner, LocalGame.mode == 'computer').order_by(LocalGame.updated_at.desc()).limit(30)).all()
     return jsonify(games=[{'id': g.id, 'status': g.status, 'result': g.result, 'engine': g.ai_engine,
                            'level': g.ai_level, 'color': g.player_color, 'updated_at': g.updated_at.isoformat()} for g in found])
 

@@ -3,6 +3,8 @@ from datetime import datetime, timezone
 from uuid import uuid4
 import chess
 from sqlalchemy import update
+from flask_login import current_user
+from flask import has_request_context
 from app.extensions import db
 from app.models.game import LocalGame, LocalMove
 from app.chess_engine.board_manager import from_game, pgn_text, parse_pgn
@@ -21,7 +23,7 @@ class GameError(ValueError):
 
 def owner_game(game_id, owner_token):
     game = db.session.get(LocalGame, game_id)
-    if game is None or game.owner_token != owner_token:
+    if game is None or not ((owner_token and game.owner_token == owner_token and game.owner_user_id is None) or (has_request_context() and current_user.is_authenticated and game.owner_user_id == current_user.id)):
         raise GameError('not_found', 404)
     return game
 
@@ -43,7 +45,7 @@ def new_game(owner_token, initial_seconds=None, increment_seconds=0, start_fen=c
     if board.is_game_over(claim_draw=False):
         raise GameError('finished_position')
     current = utc_now()
-    game = LocalGame(id=str(uuid4()), owner_token=owner_token, mode=mode, ai_engine=ai_engine,
+    game = LocalGame(id=str(uuid4()), owner_token=owner_token, owner_user_id=current_user.id if has_request_context() and current_user.is_authenticated else None, mode=mode, ai_engine=ai_engine,
                      ai_level=ai_level, player_color=player_color, start_fen=board.fen(), fen=board.fen(),
                      initial_seconds=initial_seconds, increment_seconds=increment_seconds,
                      white_ms=initial_seconds * 1000 if initial_seconds is not None else None,

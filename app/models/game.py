@@ -11,6 +11,7 @@ class LocalGame(db.Model):
     __tablename__ = 'local_games'
     id = db.Column(db.String(36), primary_key=True)
     owner_token = db.Column(db.String(36), nullable=False, index=True)
+    owner_user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True)
     mode = db.Column(db.String(12), nullable=False, default='local')
     ai_engine = db.Column(db.String(16), nullable=True)
     ai_level = db.Column(db.String(16), nullable=True)

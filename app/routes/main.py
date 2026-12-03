@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, request, session, redirect, url_for, flash, abort
-from app.extensions import limiter
+from app.extensions import limiter, db
+from flask_login import current_user
 from app.services.preferences import update_preferences
 from app.utils.i18n import translate
 
@@ -35,6 +36,12 @@ def settings():
         except ValueError:
             abort(400)
         session.permanent = True
+        if current_user.is_authenticated:
+            from app.services.preferences import get_preferences
+            preference = get_preferences(session['visitor_id'])
+            for key,value in preference.items():
+                setattr(current_user,key,value)
+            db.session.commit()
         flash('settings_saved')
         return redirect(url_for('main.settings'), code=303)
     return render_template('settings.html', title_key='settings')
@@ -46,8 +53,11 @@ def language():
     except ValueError:
         abort(400)
     session.permanent = True
+    if current_user.is_authenticated:
+        current_user.language = request.form.get('language')
+        db.session.commit()
     destination = request.form.get('destination', 'main.index')
-    if destination not in {'main.index', 'main.arena', 'main.learn', 'main.roadmap', 'main.settings', 'main.local_play', 'main.computer_play'}:
+    if destination not in {'main.index', 'main.arena', 'main.learn', 'main.roadmap', 'main.settings', 'main.local_play', 'main.computer_play', 'account.login', 'account.register', 'account.forgot', 'account.dashboard', 'account.profile', 'account.friends', 'account.players', 'account.notifications', 'account.privacy', 'account.security'}:
         destination = 'main.index'
     return redirect(url_for(destination), code=303)
 

@@ -1,7 +1,8 @@
 import secrets
 from pathlib import Path
 from datetime import timedelta
-from flask import Flask, g, session, render_template, request, jsonify
+from flask import Flask, g, session, render_template, request, jsonify, redirect, url_for, flash
+from flask_login import current_user
 from dotenv import load_dotenv
 from werkzeug.exceptions import HTTPException
 from app.config import configuration
@@ -27,30 +28,46 @@ def create_app(test_config=None):
         app.config['SECRET_KEY'] = key_file.read_text().strip()
     if app.config['APP_ENV'] == 'production' and len(app.config['SECRET_KEY']) < 32:
         raise ValueError('Production SECRET_KEY must contain at least 32 characters')
+    if app.config['APP_ENV'] == 'production' and not app.config['SQLALCHEMY_DATABASE_URI'].startswith('postgresql+psycopg://'):
+        raise ValueError('A persistent PostgreSQL DATABASE_URL is required in production')
     app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=180)
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
+    login_manager.login_view = 'account.login'
+    login_manager.login_message = 'login_required'
     limiter.init_app(app)
     socketio.init_app(app)
     from app.models import User
     from app.routes.main import bp as main_bp
+    from app.routes.accounts import bp as account_bp
     from app.api.health import bp as api_bp
     from app.api.games import bp as games_bp
     from app.api.computer import bp as computer_bp
+    from app.api.accounts import bp as account_api_bp
     from app.services.preferences import get_preferences, DEFAULTS
     from app.utils.i18n import translate
     from app.security.headers import add_security_headers
     app.register_blueprint(main_bp)
+    app.register_blueprint(account_bp)
     app.register_blueprint(api_bp)
     app.register_blueprint(games_bp)
     app.register_blueprint(computer_bp)
+    app.register_blueprint(account_api_bp)
     app.after_request(add_security_headers)
+
+    @login_manager.unauthorized_handler
+    def unauthorized():
+        if request.path.startswith('/api/'):
+            return jsonify(error={'code': 401, 'message': 'Authentication required'}), 401
+        flash('login_required')
+        return redirect(url_for('account.login'), code=302)
 
     @login_manager.user_loader
     def load_user(user_id):
         try:
-            return db.session.get(User, int(user_id))
+            user = db.session.get(User, int(user_id))
+            return user if user and user.is_enabled and session.get('auth_version') == user.auth_version else None
         except (ValueError, TypeError):
             return None
 
@@ -58,14 +75,16 @@ def create_app(test_config=None):
     def preferences():
         g.preferences = DEFAULTS.copy()
         # Health probes must remain independent of browser preference storage.
-        if request.endpoint not in {'static', 'api.health'} and session.get('visitor_id'):
+        if current_user.is_authenticated:
+            g.preferences = {key: getattr(current_user, key) for key in DEFAULTS}
+        elif request.endpoint not in {'static', 'api.health'} and session.get('visitor_id'):
             g.preferences = get_preferences(session['visitor_id'])
 
     csrf.init_app(app)
 
     @app.context_processor
     def template_context():
-        return dict(t=translate, prefs=getattr(g, 'preferences', DEFAULTS), current_phase=3)
+        return dict(t=translate, prefs=getattr(g, 'preferences', DEFAULTS), current_phase=4)
 
     @app.errorhandler(HTTPException)
     def http_error(error):

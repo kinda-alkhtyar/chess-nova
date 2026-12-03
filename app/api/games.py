@@ -1,6 +1,8 @@
-"""Guest local-game API. Cookies bind a game to one browser session."""
+"""Local-game API with account ownership and guest-session fallback."""
 from uuid import uuid4
 from flask import Blueprint, request, session, jsonify, Response
+from flask_login import current_user
+from sqlalchemy import or_
 from app.extensions import db, limiter
 from app.models.game import LocalGame
 from app.services.local_games import new_game, import_game, owner_game, serialize, make_move, finish, GameError
@@ -24,9 +26,10 @@ def game_error(error):
 
 @bp.get('')
 def list_games():
-    if not token():
+    if not token() and not current_user.is_authenticated:
         return jsonify(games=[])
-    games = db.session.scalars(db.select(LocalGame).where(LocalGame.owner_token == token(), LocalGame.mode == 'local').order_by(LocalGame.updated_at.desc()).limit(30)).all()
+    owner = or_(LocalGame.owner_user_id == current_user.id, (LocalGame.owner_user_id.is_(None) & (LocalGame.owner_token == token()))) if current_user.is_authenticated else (LocalGame.owner_user_id.is_(None) & (LocalGame.owner_token == token()))
+    games = db.session.scalars(db.select(LocalGame).where(owner, LocalGame.mode == 'local').order_by(LocalGame.updated_at.desc()).limit(30)).all()
     return jsonify(games=[{'id': g.id, 'status': g.status, 'result': g.result, 'updated_at': g.updated_at.isoformat()} for g in games])
 
 

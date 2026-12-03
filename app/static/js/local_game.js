@@ -113,5 +113,5 @@
   $('pgn-import').onclick=async()=>{try{game=await request(api+'/import','POST',{pgn:$('pgn-input').value});localStorage.setItem('chess_nova_last_game',game.id);replayPly=null;render();refreshSaved()}catch(e){say(errorMessage(e))}};
   async function tick(){if(!game||game.status!=='active'||game.initial_seconds===null||replayPly!==null)return;try{const next=await request(api+'/'+game.id);if(next.version!==game.version||next.status!==game.status){game=next;render()}else{game.white_ms=next.white_ms;game.black_ms=next.black_ms;$('top-clock').textContent=formatClock(flipped?game.white_ms:game.black_ms);$('bottom-clock').textContent=formatClock(flipped?game.black_ms:game.white_ms)}}catch(_){}}
   timer=setInterval(tick,1000);
-  const last=localStorage.getItem('chess_nova_last_game');if(last)load(last).catch(()=>create({}));else create({});refreshSaved();
+  const last=new URLSearchParams(location.search).get('game') || localStorage.getItem('chess_nova_last_game');if(last)load(last).catch(()=>create({}));else create({});refreshSaved();
 })();

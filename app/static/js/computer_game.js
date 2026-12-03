@@ -51,5 +51,5 @@
   $('replay-start').onclick=()=>{if(game){replayPly=0;render()}};$('replay-prev').onclick=()=>{if(game){replayPly=Math.max(0,(replayPly??game.moves.length)-1);render()}};$('replay-next').onclick=()=>{if(game){replayPly=Math.min(game.moves.length,(replayPly??game.moves.length)+1);render()}};$('replay-end').onclick=()=>{replayPly=null;render()};
   setInterval(async()=>{if(!game||!game.thinking)return;const id=game.id,sequence=generation;try{const next=await request(api+'/'+id+'/think','POST');if(sequence!==generation||game.id!==id)return;if(next.version!==game.version||next.status!==game.status){game=next;selected=null;ping();render();refreshSaved()}}catch(e){issue(e)}},650);
   request(api+'/engines').then(engines=>{const option=$('engine-choice').querySelector('[value="stockfish"]');option.disabled=!engines.stockfish;$('engine-note').textContent=engines.stockfish?copy.stockfish_note:copy.stockfish_missing}).catch(()=>{$('engine-note').textContent=copy.educational_note});
-  const saved=localStorage.getItem('chess_nova_last_computer_game');if(saved)load(saved).catch(()=>create().catch(issue));else create().catch(issue);refreshSaved();
+  const saved=new URLSearchParams(location.search).get('game') || localStorage.getItem('chess_nova_last_computer_game');if(saved)load(saved).catch(()=>create().catch(issue));else create().catch(issue);refreshSaved();
 })();

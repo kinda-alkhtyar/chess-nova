@@ -11,5 +11,5 @@ def health():
         db.session.execute(text('SELECT COUNT(*) FROM visitor_preferences'))
     except SQLAlchemyError:
         db.session.rollback()
-        return jsonify(status='unavailable', database='unavailable', phase=1), 503
-    return jsonify(status='ok', database='ok', phase=1, version='0.1.0')
+        return jsonify(status='unavailable', database='unavailable', phase=4), 503
+    return jsonify(status='ok', database='ok', phase=4, version='0.4.0')
