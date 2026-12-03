@@ -36,11 +36,13 @@ def create_app(test_config=None):
     from app.models import User
     from app.routes.main import bp as main_bp
     from app.api.health import bp as api_bp
+    from app.api.games import bp as games_bp
     from app.services.preferences import get_preferences, DEFAULTS
     from app.utils.i18n import translate
     from app.security.headers import add_security_headers
     app.register_blueprint(main_bp)
     app.register_blueprint(api_bp)
+    app.register_blueprint(games_bp)
     app.after_request(add_security_headers)
 
     @login_manager.user_loader

@@ -33,3 +33,5 @@ class VisitorPreference(db.Model):
         CheckConstraint("theme IN ('luxury', 'wood', 'emerald', 'neon')", name='valid_theme'),
         CheckConstraint("appearance IN ('dark', 'light')", name='valid_appearance'),
     )
+
+from app.models.game import LocalGame, LocalMove

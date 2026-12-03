@@ -1,6 +1,6 @@
 # Foundation architecture
 
-The scope follows Phase 01 in promt.txt. Avoid empty modules for later phases: add chess_engine, sockets, desktop and deployment implementations when those phases begin.
+The scope follows Phase 01 and Phase 02 in promt.txt. Chess Nova uses python-chess in app/chess_engine as the move authority. app/services/local_games.py validates moves, clocks and results; app/api/games.py exposes session-bound local game endpoints; app/models/game.py stores games and move history. Sockets, desktop and deployment remain future phases.
 
 Request flow: Browser → Main Blueprint / CSRF → Preference service → Repository → SQLAlchemy → SQLite (or configured PostgreSQL).
 

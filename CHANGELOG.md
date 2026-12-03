@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 — Phase 02, Chess Nova
+
+- Adopted Chess Nova as the official name while preserving the Phase 01 foundation.
+- Added python-chess local gameplay with server validation, official rules, results and clock increments.
+- Added durable games, replay, captures, promotion, FEN/PGN, SVG pieces and bilingual responsive board.
+- Added click, drag, touch, auto flip, optional sound and focus mode.
+- Added core regression tests and Playwright gameplay and theme checks.
+
 ## 0.1.0 — Phase 01
 
 - Added Flask factory, Blueprints and service/repository architecture.

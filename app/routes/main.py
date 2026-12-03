@@ -50,3 +50,7 @@ def language():
     if destination not in {'main.index', 'main.arena', 'main.learn', 'main.roadmap', 'main.settings'}:
         destination = 'main.index'
     return redirect(url_for(destination), code=303)
+
+@bp.get('/play/local')
+def local_play():
+    return render_template('games/local.html', title_key='local_game')
