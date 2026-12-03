@@ -26,7 +26,8 @@ def owner_game(game_id, owner_token):
     return game
 
 
-def new_game(owner_token, initial_seconds=None, increment_seconds=0, start_fen=chess.STARTING_FEN):
+def new_game(owner_token, initial_seconds=None, increment_seconds=0, start_fen=chess.STARTING_FEN,
+             mode='local', ai_engine=None, ai_level=None, player_color=None):
     if initial_seconds is not None and (type(initial_seconds) is not int or not 1 <= initial_seconds <= 10800):
         raise GameError('invalid_time')
     if type(increment_seconds) is not int or not 0 <= increment_seconds <= 180:
@@ -42,7 +43,8 @@ def new_game(owner_token, initial_seconds=None, increment_seconds=0, start_fen=c
     if board.is_game_over(claim_draw=False):
         raise GameError('finished_position')
     current = utc_now()
-    game = LocalGame(id=str(uuid4()), owner_token=owner_token, start_fen=board.fen(), fen=board.fen(),
+    game = LocalGame(id=str(uuid4()), owner_token=owner_token, mode=mode, ai_engine=ai_engine,
+                     ai_level=ai_level, player_color=player_color, start_fen=board.fen(), fen=board.fen(),
                      initial_seconds=initial_seconds, increment_seconds=increment_seconds,
                      white_ms=initial_seconds * 1000 if initial_seconds is not None else None,
                      black_ms=initial_seconds * 1000 if initial_seconds is not None else None,
@@ -117,7 +119,8 @@ def serialize(game, current=None, include_moves=True):
             if captured:
                 captures['white' if replay.turn else 'black'].append(captured.symbol())
         replay.push(move)
-    return {'id': game.id, 'status': game.status, 'result': result, 'reason': game.reason,
+    return {'id': game.id, 'mode': game.mode, 'ai_engine': game.ai_engine, 'ai_level': game.ai_level,
+            'player_color': game.player_color, 'status': game.status, 'result': result, 'reason': game.reason,
             'fen': board.fen(), 'start_fen': game.start_fen, 'turn': 'white' if board.turn else 'black',
             'pieces': piece_map, 'legal': {square: legal_moves(board, square) for square, piece in piece_map.items() if piece.isupper() == board.turn} if game.status == 'active' else {},
             'check': chess.square_name(board.king(board.turn)) if board.is_check() else None,

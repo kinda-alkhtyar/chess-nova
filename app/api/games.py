@@ -26,7 +26,7 @@ def game_error(error):
 def list_games():
     if not token():
         return jsonify(games=[])
-    games = db.session.scalars(db.select(LocalGame).where(LocalGame.owner_token == token()).order_by(LocalGame.updated_at.desc()).limit(30)).all()
+    games = db.session.scalars(db.select(LocalGame).where(LocalGame.owner_token == token(), LocalGame.mode == 'local').order_by(LocalGame.updated_at.desc()).limit(30)).all()
     return jsonify(games=[{'id': g.id, 'status': g.status, 'result': g.result, 'updated_at': g.updated_at.isoformat()} for g in games])
 
 
@@ -52,7 +52,10 @@ def import_pgn():
 
 @bp.get('/<game_id>')
 def game_state(game_id):
-    return jsonify(serialize(owner_game(game_id, token())))
+    game = owner_game(game_id, token())
+    if game.mode != 'local':
+        raise GameError('not_found', 404)
+    return jsonify(serialize(game))
 
 
 @bp.post('/<game_id>/moves')
@@ -60,6 +63,9 @@ def move(game_id):
     body = request.get_json(silent=True)
     if not isinstance(body, dict) or set(body) != {'uci', 'version'}:
         raise GameError('invalid_request')
+    game = owner_game(game_id, token())
+    if game.mode != 'local':
+        raise GameError('not_found', 404)
     return jsonify(make_move(game_id, token(), body['uci'], body['version']))
 
 
@@ -68,6 +74,9 @@ def finish_game(game_id):
     body = request.get_json(silent=True)
     if not isinstance(body, dict) or set(body) - {'action','color','version'}:
         raise GameError('invalid_request')
+    game = owner_game(game_id, token())
+    if game.mode != 'local':
+        raise GameError('not_found', 404)
     return jsonify(finish(game_id, token(), body.get('action'), body.get('color'), body.get('version')))
 
 

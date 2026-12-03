@@ -47,10 +47,14 @@ def language():
         abort(400)
     session.permanent = True
     destination = request.form.get('destination', 'main.index')
-    if destination not in {'main.index', 'main.arena', 'main.learn', 'main.roadmap', 'main.settings'}:
+    if destination not in {'main.index', 'main.arena', 'main.learn', 'main.roadmap', 'main.settings', 'main.local_play', 'main.computer_play'}:
         destination = 'main.index'
     return redirect(url_for(destination), code=303)
 
 @bp.get('/play/local')
 def local_play():
     return render_template('games/local.html', title_key='local_game')
+
+@bp.get('/play/computer')
+def computer_play():
+    return render_template('games/computer.html', title_key='computer_game')

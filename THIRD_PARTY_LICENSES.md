@@ -1,8 +1,8 @@
 # Third-party dependency inventory
 
-Versions below were read from installed distribution metadata. Packages are installed through pip and are not vendored in the source ZIP. Their published distributions retain their own license notices. Follow the package links for exact license texts and source distributions. Before a future binary release, perform a distribution-specific license review. python-chess and Stockfish are not bundled in Phase 01; their integration and associated GPL obligations belong to later phases.
+Versions below were read from installed distribution metadata. Packages are installed through pip and are not vendored in the source ZIP. Their published distributions retain their own license notices. Follow the package links for exact license texts and source distributions. Before a future binary release, perform a distribution-specific license review. python-chess is installed from pinned pip dependencies (not vendored). Stockfish is optional and its binary is not bundled; set STOCKFISH_PATH to a separately installed official UCI executable. Both are GPL-3.0 family software. Before redistributing a combined application or Stockfish binary, the project owner must settle the project license and provide the complete corresponding sources and notices required by those licenses. The repository currently has no project-wide LICENSE; this is a distribution decision still pending, not permission to relicense third-party work.
 
-The board previews and knight brand icon are original SVG source authored for this project. No third-party artwork, fonts or sound files are redistributed; fonts use local system fallbacks. Project-wide licensing is left for the project owner; no grant of rights over the user-provided prompt is inferred.
+The board previews, pieces and knight brand icon are original SVG source authored for this project. No third-party artwork, fonts or sound files are redistributed; fonts use local system fallbacks. Project-wide licensing is left for the project owner; no grant of rights over the user-provided prompt is inferred.
 
 | Dependency | Version | Declared license | Source |
 | --- | --- | --- | --- |
@@ -48,3 +48,6 @@ The board previews and knight brand icon are original SVG source authored for th
 | wrapt | 2.5.2 | BSD-2-Clause | [PyPI](https://pypi.org/project/wrapt/2.5.2/) |
 | wsproto | 1.3.2 | MIT | [PyPI](https://pypi.org/project/wsproto/1.3.2/) |
 | WTForms | 3.3.2 | Copyright 2008 WTForms | [PyPI](https://pypi.org/project/WTForms/3.3.2/) |
+
+| python-chess / chess | 1.999 / 1.11.2 | GPL-3.0-or-later | [Official documentation](https://python-chess.readthedocs.io/en/stable/index.html#license) |
+| Stockfish (optional external UCI binary) | 19 tested locally | GPL-3.0 | [Official project and source](https://stockfishchess.org/about/) |

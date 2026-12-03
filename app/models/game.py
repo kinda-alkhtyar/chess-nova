@@ -11,6 +11,11 @@ class LocalGame(db.Model):
     __tablename__ = 'local_games'
     id = db.Column(db.String(36), primary_key=True)
     owner_token = db.Column(db.String(36), nullable=False, index=True)
+    mode = db.Column(db.String(12), nullable=False, default='local')
+    ai_engine = db.Column(db.String(16), nullable=True)
+    ai_level = db.Column(db.String(16), nullable=True)
+    player_color = db.Column(db.String(5), nullable=True)
+    analysis_json = db.Column(db.Text, nullable=True)
     start_fen = db.Column(db.String(100), nullable=False)
     fen = db.Column(db.String(100), nullable=False)
     move_uci = db.Column(db.Text, nullable=False, default='')

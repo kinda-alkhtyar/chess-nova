@@ -1,0 +1,1 @@
+"""Independent chess AI engines."""

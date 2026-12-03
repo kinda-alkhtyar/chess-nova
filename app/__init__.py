@@ -37,12 +37,14 @@ def create_app(test_config=None):
     from app.routes.main import bp as main_bp
     from app.api.health import bp as api_bp
     from app.api.games import bp as games_bp
+    from app.api.computer import bp as computer_bp
     from app.services.preferences import get_preferences, DEFAULTS
     from app.utils.i18n import translate
     from app.security.headers import add_security_headers
     app.register_blueprint(main_bp)
     app.register_blueprint(api_bp)
     app.register_blueprint(games_bp)
+    app.register_blueprint(computer_bp)
     app.after_request(add_security_headers)
 
     @login_manager.user_loader
@@ -63,7 +65,7 @@ def create_app(test_config=None):
 
     @app.context_processor
     def template_context():
-        return dict(t=translate, prefs=getattr(g, 'preferences', DEFAULTS), current_phase=1)
+        return dict(t=translate, prefs=getattr(g, 'preferences', DEFAULTS), current_phase=3)
 
     @app.errorhandler(HTTPException)
     def http_error(error):

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 — Phase 03, Artificial Intelligence
+
+- Added a standalone educational Minimax/Alpha-Beta engine with piece-square tables, mobility, king safety, move ordering, and bounded five-level search.
+- Added optional Stockfish 19 UCI integration with level-specific depth/time limits.
+- Added computer matches, hints, undo, rematch, saved-game resume, and bounded post-game analysis.
+- Added bilingual gaming UI, thinking indicator, evaluation bar/chart, responsive four-theme browser coverage.
+- Preserved local gameplay and added stale-job cancellation and game-version guards.
+
+
 ## 0.2.0 — Phase 02, Chess Nova
 
 - Adopted Chess Nova as the official name while preserving the Phase 01 foundation.

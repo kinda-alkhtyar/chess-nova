@@ -1,6 +1,6 @@
 # Foundation architecture
 
-The scope follows Phase 01 and Phase 02 in promt.txt. Chess Nova uses python-chess in app/chess_engine as the move authority. app/services/local_games.py validates moves, clocks and results; app/api/games.py exposes session-bound local game endpoints; app/models/game.py stores games and move history. Sockets, desktop and deployment remain future phases.
+The scope follows Phase 01 through Phase 03 in promt.txt. Chess Nova uses python-chess in app/chess_engine as the move authority. app/services/local_games.py validates moves, clocks and results; app/api/games.py exposes session-bound local game endpoints; app/models/game.py stores games and move history. Computer games reuse the durable game state with a separate API; app/ai contains the educational engine, optional Stockfish UCI adapter, and bounded background jobs. Sockets, desktop and deployment remain future phases.
 
 Request flow: Browser → Main Blueprint / CSRF → Preference service → Repository → SQLAlchemy → SQLite (or configured PostgreSQL).
 
@@ -37,9 +37,9 @@ No artificial relationship is introduced between guest preferences and future us
 
 Signed HttpOnly SameSite=Lax cookies identify browser preferences; they are not user authentication. POST forms require CSRF tokens, inputs are allowlisted, redirects use endpoint allowlists, and templates escape text. Production configuration requires a strong secret and enables Secure cookies/HSTS. Actual production serving and HTTPS setup belong to delivery. Socket origins retain the library same-origin default; no game socket events exist yet. Database configuration supports PostgreSQL syntax but backend integration is unverified until a server is provisioned.
 
-## Next phase
+## Current AI phase
 
-Implement chess_engine as a Python authority using python-chess; add game and move tables via migrations; expose validated moves through a versioned API; implement an accessible interactive board and server clock. Preserve current settings, catalogs, headers and tests.
+See [Phase 03 AI guide](PHASE03_AI_AR.md) for search, UCI, task/version boundaries, analysis and licensing. Phase 04 accounts remain unstarted.
 
 ## Component diagram
 
