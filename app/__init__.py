@@ -1,0 +1,84 @@
+import secrets
+from pathlib import Path
+from datetime import timedelta
+from flask import Flask, g, session, render_template, request, jsonify
+from dotenv import load_dotenv
+from werkzeug.exceptions import HTTPException
+from app.config import configuration
+from app.extensions import db, migrate, csrf, login_manager, limiter, socketio
+
+
+def create_app(test_config=None):
+    load_dotenv()
+    app = Flask(__name__, instance_relative_config=True)
+    app.config.from_mapping(configuration(app.instance_path))
+    if test_config:
+        app.config.update(test_config)
+    Path(app.instance_path).mkdir(parents=True, exist_ok=True)
+    if not app.config['SECRET_KEY']:
+        if app.config['APP_ENV'] == 'production':
+            raise ValueError('SECRET_KEY is required in production')
+        key_file = Path(app.instance_path) / '.secret_key'
+        try:
+            with key_file.open('x') as stream:
+                stream.write(secrets.token_hex(32))
+        except FileExistsError:
+            pass
+        app.config['SECRET_KEY'] = key_file.read_text().strip()
+    if app.config['APP_ENV'] == 'production' and len(app.config['SECRET_KEY']) < 32:
+        raise ValueError('Production SECRET_KEY must contain at least 32 characters')
+    app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=180)
+    db.init_app(app)
+    migrate.init_app(app, db)
+    login_manager.init_app(app)
+    limiter.init_app(app)
+    socketio.init_app(app)
+    from app.models import User
+    from app.routes.main import bp as main_bp
+    from app.api.health import bp as api_bp
+    from app.services.preferences import get_preferences, DEFAULTS
+    from app.utils.i18n import translate
+    from app.security.headers import add_security_headers
+    app.register_blueprint(main_bp)
+    app.register_blueprint(api_bp)
+    app.after_request(add_security_headers)
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        try:
+            return db.session.get(User, int(user_id))
+        except (ValueError, TypeError):
+            return None
+
+    @app.before_request
+    def preferences():
+        g.preferences = DEFAULTS.copy()
+        # Health probes must remain independent of browser preference storage.
+        if request.endpoint not in {'static', 'api.health'} and session.get('visitor_id'):
+            g.preferences = get_preferences(session['visitor_id'])
+
+    csrf.init_app(app)
+
+    @app.context_processor
+    def template_context():
+        return dict(t=translate, prefs=getattr(g, 'preferences', DEFAULTS), current_phase=1)
+
+    @app.errorhandler(HTTPException)
+    def http_error(error):
+        code = error.code or 500
+        if request.path.startswith('/api/'):
+            return jsonify(error={'code': code, 'message': translate('error_' + str(code)) if code in {400,403,404,405,413,429,500,503} else translate('error_500')}), code
+        return render_template('errors/error.html', code=code, title_key='error_title', error_key='error_' + str(code) if code in {400,403,404,405,413,429,500,503} else 'error_500'), code
+
+    @app.errorhandler(500)
+    def internal_error(error):
+        db.session.rollback()
+        return http_error(error)
+
+    @app.cli.command('check-db')
+    def check_db():
+        import click
+        db.session.execute(db.select(User).limit(1))
+        click.echo('Database ready')
+
+    return app

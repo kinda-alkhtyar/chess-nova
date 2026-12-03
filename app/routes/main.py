@@ -1,0 +1,52 @@
+from flask import Blueprint, render_template, request, session, redirect, url_for, flash, abort
+from app.extensions import limiter
+from app.services.preferences import update_preferences
+from app.utils.i18n import translate
+
+bp = Blueprint('main', __name__)
+
+@bp.get('/')
+def index():
+    return render_template('home.html', title_key='home')
+
+@bp.get('/arena')
+def arena():
+    return render_template('arena.html', title_key='arena')
+
+@bp.get('/learn')
+def learn():
+    return render_template('learn.html', title_key='learn')
+
+@bp.get('/roadmap')
+def roadmap():
+    return render_template('roadmap.html', title_key='roadmap')
+
+@bp.route('/settings', methods=['GET', 'POST'])
+@limiter.limit('30 per minute', methods=['POST'])
+def settings():
+    if request.method == 'POST':
+        try:
+            session['visitor_id'] = update_preferences(session.get('visitor_id'), {
+                'language': request.form.get('language'),
+                'theme': request.form.get('theme'),
+                'appearance': request.form.get('appearance'),
+                'reduced_motion': request.form.get('reduced_motion') == 'on',
+            })
+        except ValueError:
+            abort(400)
+        session.permanent = True
+        flash('settings_saved')
+        return redirect(url_for('main.settings'), code=303)
+    return render_template('settings.html', title_key='settings')
+
+@bp.post('/language')
+def language():
+    try:
+        session['visitor_id'] = update_preferences(session.get('visitor_id'), {'language': request.form.get('language')})
+    except ValueError:
+        abort(400)
+    session.permanent = True
+    destination = request.form.get('destination', 'main.index')
+    if destination not in {'main.index', 'main.arena', 'main.learn', 'main.roadmap', 'main.settings'}:
+        destination = 'main.index'
+    return redirect(url_for(destination), code=303)
